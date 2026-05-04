@@ -1,0 +1,36 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Controller (SLO_AWARE)",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}\\controller\\main.py",
+      "env": { "CONTROLLER_MODE": "slo_aware" },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run Controller (MANUAL)",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}\\controller\\main.py",
+      "env": { "CONTROLLER_MODE": "manual" },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run Controller (METRIC_ONLY)",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}\\controller\\main.py",
+      "env": { "CONTROLLER_MODE": "metric_only" },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run Experiment Runner",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}\\experiment\\experiment_runner.py",
+      "console": "integratedTerminal"
+    }
+  ]
+}

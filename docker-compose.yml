@@ -1,0 +1,85 @@
+
+
+networks:
+  slo-net:
+    driver: bridge
+
+services:
+
+  frontend-service:
+    build:
+      context: ./services/frontend-service
+    container_name: frontend-service
+    ports:
+      - "8001:8001"
+    environment:
+      - BACKEND_SERVICE_URL=http://backend-service:8002
+    env_file:
+      - .env
+    networks:
+      - slo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  backend-service:
+    build:
+      context: ./services/backend-service
+    container_name: backend-service
+    ports:
+      - "8002:8002"
+    environment:
+      - DB_SERVICE_URL=http://db-service:8003
+    env_file:
+      - .env
+    networks:
+      - slo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  db-service:
+    build:
+      context: ./services/db-service
+    container_name: db-service
+    ports:
+      - "8003:8003"
+    env_file:
+      - .env
+    networks:
+      - slo-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  controller:
+    build:
+      context: ./controller
+    container_name: controller
+    ports:
+      - "8010:8010"
+    env_file:
+      - .env
+    environment:
+      - FRONTEND_SERVICE_URL=http://frontend-service:8001
+      - BACKEND_SERVICE_URL=http://backend-service:8002
+      - DB_SERVICE_URL=http://db-service:8003
+    volumes:
+      - ./results:/app/results   
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - slo-net
+    depends_on:
+      - frontend-service
+      - backend-service
+      - db-service
+    restart: unless-stopped

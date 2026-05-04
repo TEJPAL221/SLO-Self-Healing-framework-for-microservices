@@ -1,0 +1,157 @@
+# Policy Rules for SLO-Aware Self-Healing Controller
+# Each rule maps: incident_type + slo_state + priority → actions
+# This is what makes framework SLO-aware vs naive metric-only systems
+# Rules are evaluated in priority_order (lower number = higher priority)
+
+policies:
+
+  # ── TIER 1: SERVICE CRASH POLICIES ────────────────────────────────────────
+
+  - id: P001
+    description: "Critical service crash with SLO violated — immediate restart"
+    match:
+      incident_type: SERVICE_CRASH
+      priority: [critical, critical_dependency]
+      slo_state: [VIOLATED, AT_RISK]
+    actions:
+      - action: RESTART
+        target: service_id
+    escalate_after_attempts: 3
+    escalate_action: ESCALATE
+    priority_order: 1
+    mode: [slo_aware, metric_only]
+
+  - id: P002
+    description: "Frontend crash — restart and check backend chain"
+    match:
+      incident_type: SERVICE_CRASH
+      service_id: frontend-service
+      slo_state: [VIOLATED, AT_RISK]
+    actions:
+      - action: RESTART
+        target: frontend-service
+    escalate_after_attempts: 3
+    escalate_action: ESCALATE
+    priority_order: 1
+    mode: [slo_aware, metric_only]
+
+  # ── TIER 2: RESOURCE SATURATION POLICIES ──────────────────────────────────
+
+  - id: P003
+    description: "Backend saturated, frontend SLO at risk — scale up backend"
+    match:
+      incident_type: RESOURCE_SATURATION
+      service_id: backend-service
+      priority: critical
+      slo_state: [VIOLATED, AT_RISK]
+    actions:
+      - action: INCREASE_CAPACITY
+        target: backend-service
+      - action: DEGRADE
+        target: frontend-service
+    priority_order: 2
+    mode: [slo_aware]
+
+  - id: P004
+    description: "Backend saturated, metric-only mode — just scale up"
+    match:
+      incident_type: RESOURCE_SATURATION
+      service_id: backend-service
+      slo_state: [VIOLATED, AT_RISK]
+    actions:
+      - action: INCREASE_CAPACITY
+        target: backend-service
+    priority_order: 2
+    mode: [metric_only]
+
+  - id: P005
+    description: "SLO-AWARE KEY RULE: Saturation but SLO is OK — log only, no action"
+    match:
+      incident_type: RESOURCE_SATURATION
+      slo_state: OK
+    actions:
+      - action: LOG_ONLY
+    priority_order: 3
+    mode: [slo_aware]
+    # NOTE: metric_only mode would still act here — this is the key differentiator
+
+  # ── TIER 3: LATENCY SPIKE POLICIES ────────────────────────────────────────
+
+  - id: P006
+    description: "Frontend latency spike — degrade to protect SLO"
+    match:
+      incident_type: LATENCY_SPIKE
+      service_id: frontend-service
+      priority: critical
+      slo_state: [VIOLATED, AT_RISK]
+    actions:
+      - action: DEGRADE
+        target: frontend-service
+    priority_order: 2
+    mode: [slo_aware, metric_only]
+
+  - id: P007
+    description: "Backend latency spike — increase capacity"
+    match:
+      incident_type: LATENCY_SPIKE
+      service_id: backend-service
+      priority: critical
+      slo_state: [VIOLATED, AT_RISK]
+    actions:
+      - action: INCREASE_CAPACITY
+        target: backend-service
+    priority_order: 2
+    mode: [slo_aware, metric_only]
+
+  # ── TIER 4: DB FAILURE POLICIES ───────────────────────────────────────────
+
+  - id: P008
+    description: "DB crash — switch backend to replica DB immediately"
+    match:
+      incident_type: SERVICE_CRASH
+      service_id: db-service
+      priority: critical_dependency
+      slo_state: [VIOLATED, AT_RISK]
+    actions:
+      - action: REPLICA_DB
+        target: backend-service
+    priority_order: 1
+    mode: [slo_aware, metric_only]
+
+  - id: P009
+    description: "DB slow mode / network degradation — switch to replica"
+    match:
+      incident_type: [NETWORK_DEGRADATION, LATENCY_SPIKE]
+      service_id: db-service
+      slo_state: [VIOLATED, AT_RISK]
+    actions:
+      - action: REPLICA_DB
+        target: backend-service
+    priority_order: 2
+    mode: [slo_aware, metric_only]
+
+  # ── TIER 5: RECOVERY / SCALE DOWN POLICIES ────────────────────────────────
+
+  - id: P010
+    description: "SLO restored after scaling — decrease capacity to save resources"
+    match:
+      incident_type: LOW_UTILIZATION
+      service_id: backend-service
+      slo_state: OK
+    actions:
+      - action: DECREASE_CAPACITY
+        target: backend-service
+    priority_order: 4
+    mode: [slo_aware]
+
+  - id: P011
+    description: "Frontend recovered — restore from degrade mode"
+    match:
+      incident_type: SERVICE_RECOVERED
+      service_id: frontend-service
+      slo_state: OK
+    actions:
+      - action: RESTORE_DEGRADE
+        target: frontend-service
+    priority_order: 4
+    mode: [slo_aware, metric_only]

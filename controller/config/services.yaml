@@ -1,0 +1,110 @@
+# SLO-Aware Self-Healing Framework
+# Service definitions, SLOs, priorities, and actuator metadata
+# This is the core config that makes controller SLO-aware (not just metric-based)
+
+services:
+
+  frontend-service:
+    priority: critical
+    tier: 1
+    url: http://frontend-service:8001
+    health_endpoint: /health
+    slo:
+      max_p95_latency_ms: 1000      # ← was 300, now 1000ms (chained health check)
+      max_error_rate_pct: 5.0       # ← was 2.0, now 5.0%
+      min_availability_pct: 95.0    # ← was 99.0, now 95.0%
+    at_risk_thresholds:
+      latency_ms: 800               # ← was 250
+      error_rate_pct: 3.0           # ← was 1.5
+    actuators:
+      degrade:
+        type: http
+        method: POST
+        endpoint: http://frontend-service:8001/admin/degrade
+        params:
+          enable: true
+      restore_degrade:
+        type: http
+        method: POST
+        endpoint: http://frontend-service:8001/admin/degrade
+        params:
+          enable: false
+      reroute:
+        type: http
+        method: POST
+        endpoint: http://frontend-service:8001/admin/reroute
+        params:
+          target_url: http://backend-service:8002
+      restart:
+        type: docker
+        command: restart
+        container: frontend-service
+
+  backend-service:
+    priority: critical
+    tier: 1
+    url: http://backend-service:8002
+    health_endpoint: /health
+    slo:
+      max_p95_latency_ms: 800       # ← was 500
+      max_error_rate_pct: 5.0       # ← was 1.0
+      min_availability_pct: 95.0    # ← was 99.5
+    at_risk_thresholds:
+      latency_ms: 600               # ← was 400
+      error_rate_pct: 3.0           # ← was 0.7
+    actuators:
+      restart:
+        type: docker
+        command: restart
+        container: backend-service
+      increase_capacity:
+        type: http
+        method: POST
+        endpoint: http://backend-service:8002/admin/concurrency
+        params:
+          limit: 100
+      decrease_capacity:
+        type: http
+        method: POST
+        endpoint: http://backend-service:8002/admin/concurrency
+        params:
+          limit: 50
+      switch_db_replica:
+        type: http
+        method: POST
+        endpoint: http://backend-service:8002/admin/switch-db
+        params:
+          use_replica: true
+          replica_url: http://db-service:8003
+      reset:
+        type: http
+        method: POST
+        endpoint: http://backend-service:8002/admin/reset
+
+  db-service:
+    priority: critical_dependency
+    tier: 1
+    url: http://db-service:8003
+    health_endpoint: /health
+    slo:
+      max_p95_latency_ms: 500       # ← was 100
+      max_error_rate_pct: 5.0       # ← was 0.5
+      min_availability_pct: 95.0    # ← was 99.9
+    at_risk_thresholds:
+      latency_ms: 350               # ← was 80
+      error_rate_pct: 3.0           # ← was 0.3
+    actuators:
+      restart:
+        type: docker
+        command: restart
+        container: db-service
+      disable_slow_mode:
+        type: http
+        method: POST
+        endpoint: http://db-service:8003/admin/slow-mode
+        params:
+          enable: false
+      reset:
+        type: http
+        method: POST
+        endpoint: http://db-service:8003/admin/reset

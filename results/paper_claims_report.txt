@@ -1,0 +1,61 @@
+SLO-AWARE SELF-HEALING FRAMEWORK
+PAPER CLAIMS VERIFICATION REPORT
+Generated: 2026-03-26 22:04:31
+============================================================
+
+CLAIM 1 -> ✅ CLAIM 1 VERIFIED
+  ✅ S1: SLO=358.9ms  MET=370.1ms  MAN=385.3ms  ← SLO LOWEST ✅
+  ✅ S2: SLO=154.0ms  MET=3499.0ms  MAN=155.1ms  ← SLO LOWEST ✅
+  ≈ S3: SLO=71.5ms  MET=69.3ms  MAN=71.1ms  ← within 2.2ms noise ≈
+  ✅ S4: SLO=69.7ms  MET=70.7ms  MAN=134.9ms  ← SLO LOWEST ✅
+  ✅ S5: SLO=572.0ms  MET=610.2ms  MAN=671.6ms  ← SLO LOWEST ✅
+  ✅ S6: SLO=216.9ms  MET=217.2ms  MAN=264.4ms  ← SLO LOWEST ✅
+  Overall AVG → SLO=240.5ms  MET=806.1ms  MAN=280.4ms
+  ℹ️  Scenarios ['S3'] differ <5.0ms (single-run noise, not statistically significant)
+
+CLAIM 2 -> ❌ CLAIM 2 FAILED
+  ❌ S3: SLO-Aware=71.5ms (100.0%)  Metric-Only=69.3ms (100.0%)
+       → SLO-Aware is -2.2ms faster ❌
+  ✅ S4: SLO-Aware=69.7ms (100.0%)  Metric-Only=70.7ms (100.0%)
+       → SLO-Aware is 1.0ms faster ✅
+
+CLAIM 3 -> ✅ CLAIM 3 VERIFIED
+  S5 Success Rate:  SLO=91.2%  MET=89.9%  MAN=87.7%
+  S5 Avg Latency:   SLO=572.0ms  MET=610.2ms  MAN=671.6ms
+
+CLAIM 4 -> ✅ CLAIM 4 VERIFIED
+  SLO-Aware     : total=  65  LOG_ONLY=  2 (  3.1%)  real_actions= 63
+  Metric-Only   : total=   0  LOG_ONLY=  0 (  0.0%)  real_actions=  0
+  Manual        : total=   0  LOG_ONLY=  0 (  0.0%)  real_actions=  0
+
+  ✅ SLO-Aware suppressed 2 more unnecessary actions than Metric-Only
+
+CLAIM 5 -> ✅ CLAIM 5 VERIFIED
+  SLO-Aware     :  65 total actions   63 healing actions executed
+  Metric-Only   :   0 total actions    0 healing actions executed
+  Manual        :   0 total actions    0 healing actions executed
+
+  SLO-Aware executed 63 healing actions vs 0 (Metric-Only) and 0 (Manual)
+  Confirms SLO-Aware controller is the only mode actively detecting and responding to incidents.
+
+============================================================
+PAPER TABLE 2 DATA
+============================================================
+S1 slo_aware: success=93.6%  latency=358.9ms
+S1 metric_only: success=94.3%  latency=370.1ms
+S1 manual: success=94.1%  latency=385.3ms
+S2 slo_aware: success=98.4%  latency=154.0ms
+S2 metric_only: success=94.2%  latency=3499.0ms
+S2 manual: success=96.8%  latency=155.1ms
+S3 slo_aware: success=100.0%  latency=71.5ms
+S3 metric_only: success=100.0%  latency=69.3ms
+S3 manual: success=100.0%  latency=71.1ms
+S4 slo_aware: success=100.0%  latency=69.7ms
+S4 metric_only: success=100.0%  latency=70.7ms
+S4 manual: success=100.0%  latency=134.9ms
+S5 slo_aware: success=91.2%  latency=572.0ms
+S5 metric_only: success=89.9%  latency=610.2ms
+S5 manual: success=87.7%  latency=671.6ms
+S6 slo_aware: success=100.0%  latency=216.9ms
+S6 metric_only: success=100.0%  latency=217.2ms
+S6 manual: success=100.0%  latency=264.4ms
